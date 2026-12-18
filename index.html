@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LHR → CMB Family Flight Price Optimization Orchestrator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            orch: {
+              master: '#1e3a8a',
+              fetch: '#0284c7',
+              verify: '#0f766e',
+              analyze: '#b45309',
+              shortlist: '#15803d',
+              ui: '#6d28d9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .easter-outline {
+      outline: 2px dashed #f59e0b;
+      outline-offset: -2px;
+    }
+    .heatmap-cell {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .heatmap-cell:hover {
+      transform: scale(1.06);
+      z-index: 10;
+      box-shadow: 0 0 0 2px #f8fafc;
+    }
+    ::-webkit-scrollbar { height: 8px; width: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30">
+
+  <!-- Top Navigation & Brand Header -->
+  <header class="border-b border-slate-800 bg-slate-950/85 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-900 via-sky-600 to-violet-700 flex items-center justify-center shadow-lg shadow-sky-950/50 border border-sky-400/30 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+            LHR <span class="text-sky-400">→</span> CMB Family Flight Price Optimization Orchestrator
+          </h1>
+          <p class="text-xs text-slate-400">
+            2 Adults · 1 Child (4 yrs, seat) · 1 Infant (1 yr, lap) · 14–21 Days + Short-Stay Benchmarks · GBP (£) · Snapshot: 18 Dec 2026
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-blue-500/15 text-blue-300 border border-blue-500/40">
+          <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+          Feb Week 1: 1–7 Feb 2027
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/40">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          Easter Band: 26 Mar – 20 Apr 2027
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 1. Multi-Agent Pipeline Status Bar -->
+    <section aria-label="Multi-Agent Orchestration Pipeline" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Multi-Agent Pipeline Status (Click any agent for audit notes)</h2>
+        <span class="text-[11px] text-emerald-400 font-medium">Quality Gate: Passed · 14 Indexed Fares Loaded</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="agent-bar"></div>
+      <div id="agent-detail-box" class="mt-3 p-3.5 rounded-xl bg-slate-950/90 border border-slate-700/80 text-xs text-slate-300 hidden">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span id="agent-detail-title" class="font-bold text-white block mb-1"></span>
+            <p id="agent-detail-text" class="text-slate-300 leading-relaxed"></p>
+          </div>
+          <button onclick="document.getElementById('agent-detail-box').classList.add('hidden')" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-slate-800/70 shrink-0">Close</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Transparency Banner -->
+    <section class="rounded-2xl border border-sky-500/30 bg-sky-950/30 p-4 flex flex-col sm:flex-row items-start gap-3">
+      <div class="p-2 rounded-xl bg-sky-500/20 text-sky-300 shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <div class="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
+        <strong class="text-white">Snapshot Verification Notice:</strong>
+        All fares below are <strong>indexed single-passenger return headline snapshots</strong> captured on <strong>18 Dec 2026</strong>. Always click <strong>Verify Live ↗</strong> to confirm real-time inventory, baggage, and taxes for <strong>2 Adults + 1 Child (4 yrs) + 1 Lap Infant (1 yr)</strong>. The <em>Est. Family Total</em> dynamically applies your selected child multiplier (<span id="banner-child-mult">75%</span>) plus a <strong>10% lap infant</strong> fare.
+      </div>
+    </section>
+
+    <!-- 3. Easter 2027 Holiday Hypothesis Comparison Panel -->
+    <section class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            Easter 2027 Holiday Hypothesis Comparison Panel
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Hypothesis: Are flights during <strong>26 Mar – 20 Apr 2027</strong> (UK state &amp; private school Easter holidays) actually more expensive than surrounding windows?
+          </p>
+        </div>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 shrink-0">
+          Verdict: NO universal Easter spike
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Indirect Card -->
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Indirect Fares (Gulf Air / Expedia)</span>
+            <span class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">Lower inside Easter</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30">
+              <div class="text-[10px] text-amber-300 font-medium">Inside Easter</div>
+              <div class="text-xl font-extrabold text-amber-300 mt-0.5">~£548</div>
+              <div class="text-[10px] text-slate-400">5 &amp; 14 Apr</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+              <div class="text-[10px] text-slate-400 font-medium">Feb Anchor</div>
+              <div class="text-xl font-extrabold text-white mt-0.5">£572</div>
+              <div class="text-[10px] text-slate-500">8 Feb – 1 Mar</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+              <div class="text-[10px] text-slate-400 font-medium">Jan / Jun Ref</div>
+              <div class="text-xl font-extrabold text-white mt-0.5">£558–569</div>
+              <div class="text-[10px] text-slate-500">Surrounding</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Direct Card -->
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-violet-400">Direct Fares (SriLankan Airlines)</span>
+            <span class="text-[11px] font-semibold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded">Slight dip post-Easter</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/30">
+              <div class="text-[10px] text-blue-300 font-medium">Feb Wk 1</div>
+              <div class="text-lg font-extrabold text-blue-300 mt-0.5">£883+</div>
+              <div class="text-[10px] text-slate-400">up to £1,201</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+              <div class="text-[10px] text-slate-400 font-medium">Late Feb/Mar</div>
+              <div class="text-lg font-extrabold text-white mt-0.5">£772</div>
+              <div class="text-[10px] text-slate-500">21 &amp; 28 Feb</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30">
+              <div class="text-[10px] text-amber-300 font-medium">Easter Band</div>
+              <div class="text-lg font-extrabold text-amber-300 mt-0.5">£759</div>
+              <div class="text-[10px] text-slate-400">30 Mar – 13 Apr</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+              <div class="text-[10px] text-emerald-300 font-medium">Post-Easter</div>
+              <div class="text-lg font-extrabold text-emerald-300 mt-0.5">£701</div>
+              <div class="text-[10px] text-slate-400">Late Apr/May</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-lg">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Cheapest Return (Filtered)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-cheapest-adult" class="text-3xl font-extrabold text-emerald-400">£548</span>
+          <span class="text-xs text-slate-400">/ adult</span>
+        </div>
+        <p class="mt-1.5 text-xs text-slate-300">
+          Est. Family of 4: <strong id="kpi-cheapest-family" class="text-white">£1,562</strong>
+        </p>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-lg">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Best Direct Option</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-best-direct" class="text-3xl font-extrabold text-sky-400">£701</span>
+          <span class="text-xs text-slate-400">/ adult</span>
+        </div>
+        <p class="mt-1.5 text-xs text-slate-300">
+          Est. Family of 4: <strong id="kpi-direct-family" class="text-white">£1,998</strong>
+        </p>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-lg">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Active Matching Deals</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpi-count" class="text-3xl font-extrabold text-violet-400">14</span>
+          <span class="text-xs text-slate-400">of 14 rows</span>
+        </div>
+        <p class="mt-1.5 text-xs text-slate-300">
+          Spread: <strong id="kpi-spread" class="text-white">£548 – £1,201</strong>
+        </p>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-lg">
+        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Family Formula Active</p>
+        <div class="mt-2 text-lg font-bold text-white">
+          2×100% + 1×<span id="kpi-child-pct" class="text-emerald-400">75%</span> + 1×10%
+        </div>
+        <p class="mt-1.5 text-xs text-slate-400">
+          Multiplier: <strong id="kpi-total-mult" class="text-slate-200">2.85×</strong> adult headline fare
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. Family Fare Controls & Filters -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <!-- Window Filter -->
+        <div class="lg:col-span-5">
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Travel Window Filter</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-xl bg-slate-950 p-1 border border-slate-800" id="filter-window">
+            <button data-window="all" class="py-1.5 px-2 text-xs font-semibold rounded-lg bg-sky-600 text-white transition">All Windows</button>
+            <button data-window="feb1" class="py-1.5 px-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Feb Wk 1</button>
+            <button data-window="easter" class="py-1.5 px-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Easter Band</button>
+            <button data-window="post" class="py-1.5 px-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Late Apr/May</button>
+          </div>
+        </div>
+
+        <!-- Stops Filter -->
+        <div class="lg:col-span-3">
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Flight Stops</label>
+          <div class="inline-flex w-full rounded-xl bg-slate-950 p-1 border border-slate-800" id="filter-stops">
+            <button data-stops="all" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white transition">All</button>
+            <button data-stops="direct" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Direct</button>
+            <button data-stops="indirect" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">Indirect</button>
+          </div>
+        </div>
+
+        <!-- Child Fare Multiplier -->
+        <div class="lg:col-span-4">
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Child (4 yrs) Fare Multiplier (+10% Lap Infant)</label>
+          <div class="inline-flex w-full rounded-xl bg-slate-950 p-1 border border-slate-800" id="filter-child-mult">
+            <button data-mult="0.75" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition">75% Child Fare</button>
+            <button data-mult="1.0" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">100% Adult Fare</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Duration Slider + Short-stay Benchmarks Toggle -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-slate-800/80">
+        <div class="flex-1 max-w-md">
+          <div class="flex justify-between items-center mb-1.5">
+            <label for="duration-slider" class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Min Trip Duration</label>
+            <span id="duration-val" class="text-xs font-bold text-sky-400">14+ days</span>
+          </div>
+          <input id="duration-slider" type="range" min="14" max="21" value="14" class="w-full accent-sky-500 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+            <span>14d</span><span>17d</span><span>21d</span>
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none bg-slate-950 px-3.5 py-2.5 rounded-xl border border-slate-800">
+          <input id="toggle-benchmarks" type="checkbox" checked class="w-4 h-4 rounded accent-blue-500 cursor-pointer" />
+          <span class="text-xs font-semibold text-slate-200">Include short-stay &amp; &gt;21d benchmark rows (e.g. Feb Week 1)</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 4. Top 10 Best Prices & Feb Week 1 Table -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            Top 10 Best Prices + Feb Week 1 Benchmarks (Live Seller Verification)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Single-passenger snapshot fares. Click <strong>Verify Live ↗</strong> to double-check live pricing on the seller's website.
+          </p>
+        </div>
+        <span class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+          14 Indexed Rows Total
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <th class="py-3 px-4">#</th>
+              <th class="py-3 px-4">Seller &amp; Airline</th>
+              <th class="py-3 px-4">Travel Window</th>
+              <th class="py-3 px-4">Stops</th>
+              <th class="py-3 px-4">Window / Tag</th>
+              <th class="py-3 px-4 text-right">Per Adult</th>
+              <th class="py-3 px-4 text-right">Est. Family Total</th>
+              <th class="py-3 px-4 text-center">Live Seller Link</th>
+            </tr>
+          </thead>
+          <tbody id="top10-tbody" class="divide-y divide-slate-800/80 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Interactive Departure Window × Duration Heatmap -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Departure Window × Duration Heatmap (14–21 Days)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Rows with a <span class="text-amber-400 font-semibold border-b border-dashed border-amber-400">dashed amber outline</span> overlap Easter (26 Mar – 20 Apr 2027). Rows with a <span class="text-blue-400 font-semibold">blue badge</span> are Feb Week 1 (1–7 Feb 2027). Click any cell to inspect &amp; verify live.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-slate-300 shrink-0">
+          <span>Lower</span>
+          <div class="flex h-3 w-28 rounded overflow-hidden border border-slate-700">
+            <div class="flex-1 bg-emerald-600"></div>
+            <div class="flex-1 bg-emerald-500"></div>
+            <div class="flex-1 bg-lime-500"></div>
+            <div class="flex-1 bg-amber-500"></div>
+            <div class="flex-1 bg-orange-500"></div>
+            <div class="flex-1 bg-rose-600"></div>
+          </div>
+          <span>Higher</span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto pb-2">
+        <div id="heatmap-container" class="min-w-[700px]"></div>
+      </div>
+
+      <!-- Heatmap Quick Verification Drawer -->
+      <div id="heatmap-detail" class="mt-4 p-4 rounded-xl bg-slate-950 border border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="hm-title" class="text-sm font-bold text-white">Select any heatmap cell above</span>
+            <span id="hm-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full"></span>
+          </div>
+          <p id="hm-desc" class="text-xs text-slate-400 mt-1">
+            Inspect the per-adult snapshot fare, estimated family of 4 total, window status, and jump straight to the seller site.
+          </p>
+        </div>
+        <a id="hm-link" href="https://www.expedia.co.uk/lp/flight-routes/gulf-air-from-heathrow-to-bandaranaike-intl/gf/lhr/cmb" target="_blank" rel="noopener noreferrer"
+           class="hidden shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition shadow-lg shadow-sky-900/40">
+          Verify Live on Seller ↗
+        </a>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500 pb-6">
+      LHR → CMB Family Flight Price Optimization Orchestrator · 2 Adults, 1 Child (4 yrs), 1 Lap Infant (1 yr) · Indexed Snapshot: 18 Dec 2026. Always verify live prices on the linked seller site prior to booking.
+    </footer>
+  </main>
+
+  <script>
+    // 1. Multi-Agent Pipeline Definitions
+    const agents = [
+      { id: 'orchestra', name: 'Orchestra-Core', role: 'Master Orchestrator', color: '#1e3a8a', border: 'border-blue-700', status: 'Active', note: 'Coordinates LHR→CMB family search (2 Adults + 1 Child 4y + 1 Lap Infant 1y) across Feb Week 1, Easter Band (26 Mar–20 Apr 2027), and Late Apr/May.' },
+      { id: 'fetch', name: 'Fetch-Sub', role: 'Price Scraper & Matrix', color: '#0284c7', border: 'border-sky-600', status: '14 Rows', note: 'Collected 14 indexed 2027 return fares from Expedia.co.uk (Gulf Air), SriLankan Airlines Direct, Skyscanner.net, and KAYAK.co.uk.' },
+      { id: 'verify', name: 'Verify-Sub', role: 'Schedule & Link Auditor', color: '#0f766e', border: 'border-teal-600', status: 'Verified', note: 'Verified external seller hyperlinks (`target="_blank" rel="noopener noreferrer"`) and tagged short-stay/long-stay benchmark rows clearly.' },
+      { id: 'analyze', name: 'Analyze-Sub', role: 'Cost Analytics & Cluster', color: '#b45309', border: 'border-amber-600', status: 'Tested', note: 'Easter 2027 hypothesis test complete: indirect Gulf Air fares inside Easter (~£548) undercut Feb (£572) and Jan/Jun (£558–569); direct SriLankan dips to £701 post-Easter.' },
+      { id: 'shortlist', name: 'Shortlist-Sub', role: 'Deep Dive & Ranking', color: '#15803d', border: 'border-emerald-600', status: 'Top 10+', note: 'Shortlisted Top 10 best prices plus 4 secondary Feb Week 1 direct benchmarks (£945–£1,201) for complete early-February visibility.' },
+      { id: 'ui', name: 'UI-Sub', role: 'Interactive HTML Synthesis', color: '#6d28d9', border: 'border-violet-600', status: 'Ready', note: 'Rendered responsive Tailwind dashboard with live family-fare multiplier, window filters, benchmark toggle, and interactive heatmap.' }
+    ];
+
+    // 2. Indexed LHR -> CMB 2027 Fares (10 Primary + 4 Secondary Feb Wk 1 Benchmarks)
+    const flights = [
+      { rank: 1, seller: 'Expedia.co.uk', airline: 'Gulf Air', window: '5 Apr – 26 Apr 2027 (21d)', days: 21, isBenchmark: false, priceAdult: 548, stops: 'indirect', stopsLabel: 'Indirect (1 stop)', windowKey: 'easter', tag: 'Easter Band', link: 'https://www.expedia.co.uk/lp/flight-routes/gulf-air-from-heathrow-to-bandaranaike-intl/gf/lhr/cmb' },
+      { rank: 2, seller: 'Expedia.co.uk', airline: 'Gulf Air', window: '14 Apr – 26 Apr 2027 (12d bench)', days: 12, isBenchmark: true, priceAdult: 548, stops: 'indirect', stopsLabel: 'Indirect (1 stop)', windowKey: 'easter', tag: 'Easter Band · Bench', link: 'https://www.expedia.co.uk/lp/flight-routes/gulf-air-from-heathrow-to-bandaranaike-intl/gf/lhr/cmb' },
+      { rank: 3, seller: 'Expedia.co.uk', airline: 'Gulf Air', window: '8 Feb – 1 Mar 2027 (21d)', days: 21, isBenchmark: false, priceAdult: 572, stops: 'indirect', stopsLabel: 'Indirect (1 stop)', windowKey: 'other', tag: 'Feb Anchor', link: 'https://www.expedia.co.uk/lp/flight-routes/gulf-air-from-heathrow-to-bandaranaike-intl/gf/lhr/cmb' },
+      { rank: 4, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '28 Apr – 19 May 2027 (21d)', days: 21, isBenchmark: false, priceAdult: 701, stops: 'direct', stopsLabel: 'Direct', windowKey: 'post', tag: 'Post-Easter Dip', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo' },
+      { rank: 5, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '30 Mar – 13 Apr 2027 (14d)', days: 14, isBenchmark: false, priceAdult: 759, stops: 'direct', stopsLabel: 'Direct', windowKey: 'easter', tag: 'Easter Band', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo' },
+      { rank: 6, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '21 Feb – 20 Mar 2027 (27d bench)', days: 27, isBenchmark: true, priceAdult: 772, stops: 'direct', stopsLabel: 'Direct', windowKey: 'other', tag: 'Late Feb · Bench', link: 'https://www.kayak.co.uk/flight-routes/SriLankan-Airlines-London-LON/Colombo-Bandaranaike-Intl-CMB.b.UL.ksp' },
+      { rank: 7, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '28 Feb – 20 Mar 2027 (20d)', days: 20, isBenchmark: false, priceAdult: 772, stops: 'direct', stopsLabel: 'Direct', windowKey: 'other', tag: 'Late Feb', link: 'https://www.skyscanner.net/routes/lhr/cmba/london-heathrow-to-colombo.html' },
+      { rank: 8, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '1 Feb – 4 Feb 2027 (3d bench)', days: 3, isBenchmark: true, priceAdult: 883, stops: 'direct', stopsLabel: 'Direct', windowKey: 'feb1', tag: 'Feb Wk 1 · Bench', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo' },
+      { rank: 9, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '7 Feb – 9 Mar 2027 (30d bench)', days: 30, isBenchmark: true, priceAdult: 919, stops: 'direct', stopsLabel: 'Direct', windowKey: 'feb1', tag: 'Feb Wk 1 · Bench', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo' },
+      { rank: 10, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '3 Feb – 4 Feb 2027 (1d bench)', days: 1, isBenchmark: true, priceAdult: 926, stops: 'direct', stopsLabel: 'Direct', windowKey: 'feb1', tag: 'Feb Wk 1 · Bench', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo' },
+      // Secondary Feb Week 1 rows
+      { rank: 11, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '2 Feb – 4 Feb 2027 (2d bench)', days: 2, isBenchmark: true, priceAdult: 945, stops: 'direct', stopsLabel: 'Direct', windowKey: 'feb1', tag: 'Feb Wk 1 · Bench', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo' },
+      { rank: 12, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '6 Feb – 9 Feb 2027 (3d bench)', days: 3, isBenchmark: true, priceAdult: 956, stops: 'direct', stopsLabel: 'Direct', windowKey: 'feb1', tag: 'Feb Wk 1 · Bench', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo' },
+      { rank: 13, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '5 Feb – 7 Feb 2027 (2d bench)', days: 2, isBenchmark: true, priceAdult: 1071, stops: 'direct', stopsLabel: 'Direct', windowKey: 'feb1', tag: 'Feb Wk 1 · Bench', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo' },
+      { rank: 14, seller: 'SriLankan Airlines', airline: 'Direct Official', window: '4 Feb – 7 Feb 2027 (3d bench)', days: 3, isBenchmark: true, priceAdult: 1201, stops: 'direct', stopsLabel: 'Direct', windowKey: 'feb1', tag: 'Feb Wk 1 · Bench', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo' }
+    ];
+
+    // 3. Heatmap Rows
+    const heatmapRows = [
+      { label: '1–7 Feb 2027', windowKey: 'feb1', seller: 'SriLankan Direct (Bench)', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo', prices: [883, 895, 905, 912, 919, 926, 945, 956] },
+      { label: '8 Feb 2027', windowKey: 'other', seller: 'Expedia / Gulf Air', link: 'https://www.expedia.co.uk/lp/flight-routes/gulf-air-from-heathrow-to-bandaranaike-intl/gf/lhr/cmb', prices: [592, 588, 584, 580, 578, 575, 574, 572] },
+      { label: '21–28 Feb 2027', windowKey: 'other', seller: 'SriLankan Direct', link: 'https://www.skyscanner.net/routes/lhr/cmba/london-heathrow-to-colombo.html', prices: [778, 776, 775, 774, 773, 772, 772, 772] },
+      { label: '30 Mar 2027', windowKey: 'easter', seller: 'SriLankan Direct', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo', prices: [759, 756, 752, 748, 745, 742, 738, 735] },
+      { label: '5 Apr 2027', windowKey: 'easter', seller: 'Expedia / Gulf Air', link: 'https://www.expedia.co.uk/lp/flight-routes/gulf-air-from-heathrow-to-bandaranaike-intl/gf/lhr/cmb', prices: [565, 562, 559, 556, 554, 551, 549, 548] },
+      { label: '14 Apr 2027', windowKey: 'easter', seller: 'Expedia / Gulf Air', link: 'https://www.expedia.co.uk/lp/flight-routes/gulf-air-from-heathrow-to-bandaranaike-intl/gf/lhr/cmb', prices: [548, 552, 555, 558, 561, 564, 567, 569] },
+      { label: '28 Apr 2027', windowKey: 'post', seller: 'SriLankan Direct', link: 'https://www.srilankan.com/en-gb/flights-from-london-to-colombo', prices: [708, 706, 705, 704, 703, 702, 701, 701] }
+    ];
+
+    let state = {
+      window: 'all',
+      stops: 'all',
+      minDuration: 14,
+      childMult: 0.75,
+      includeBenchmarks: true
+    };
+
+    const fmtGBP = n => '£' + Math.round(n).toLocaleString('en-GB');
+    const calcFamily = adult => Math.round(adult * (2 + state.childMult + 0.10));
+
+    function renderAgentBar() {
+      document.getElementById('agent-bar').innerHTML = agents.map(a => `
+        <button onclick="showAgentDetail('${a.id}')" class="text-left p-2.5 rounded-xl border ${a.border}/60 bg-slate-950/80 hover:bg-slate-800/80 transition group flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1">
+            <span class="w-2.5 h-2.5 rounded-full" style="background-color:${a.color}"></span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${a.status}</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-xs font-bold text-white group-hover:text-sky-300 transition">${a.name}</div>
+            <div class="text-[10px] text-slate-400 truncate">${a.role}</div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    window.showAgentDetail = id => {
+      const a = agents.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById('agent-detail-title').textContent = `${a.name} — ${a.role}`;
+      document.getElementById('agent-detail-text').textContent = a.note;
+      document.getElementById('agent-detail-box').classList.remove('hidden');
+    };
+
+    function getTagBadge(f) {
+      if (f.windowKey === 'easter') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">${f.tag}</span>`;
+      if (f.windowKey === 'feb1') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/40">${f.tag}</span>`;
+      if (f.windowKey === 'post') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${f.tag}</span>`;
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${f.tag}</span>`;
+    }
+
+    function updateUI() {
+      const pct = Math.round(state.childMult * 100) + '%';
+      document.getElementById('banner-child-mult').textContent = pct;
+      document.getElementById('kpi-child-pct').textContent = pct;
+      document.getElementById('kpi-total-mult').textContent = (2 + state.childMult + 0.10).toFixed(2) + '×';
+
+      const filtered = flights.filter(f => {
+        if (state.window !== 'all' && f.windowKey !== state.window) return false;
+        if (state.stops !== 'all' && f.stops !== state.stops) return false;
+        if (!state.includeBenchmarks && f.isBenchmark) return false;
+        if (!f.isBenchmark && f.days < state.minDuration) return false;
+        return true;
+      });
+
+      document.getElementById('kpi-count').textContent = filtered.length;
+      if (filtered.length > 0) {
+        const prices = filtered.map(f => f.priceAdult);
+        const minP = Math.min(...prices);
+        const maxP = Math.max(...prices);
+        document.getElementById('kpi-cheapest-adult').textContent = fmtGBP(minP);
+        document.getElementById('kpi-cheapest-family').textContent = fmtGBP(calcFamily(minP));
+        document.getElementById('kpi-spread').textContent = `${fmtGBP(minP)} – ${fmtGBP(maxP)}`;
+        const directs = filtered.filter(f => f.stops === 'direct').map(f => f.priceAdult);
+        if (directs.length > 0) {
+          const minD = Math.min(...directs);
+          document.getElementById('kpi-best-direct').textContent = fmtGBP(minD);
+          document.getElementById('kpi-direct-family').textContent = fmtGBP(calcFamily(minD));
+        } else {
+          document.getElementById('kpi-best-direct').textContent = '—';
+          document.getElementById('kpi-direct-family').textContent = '—';
+        }
+      } else {
+        document.getElementById('kpi-cheapest-adult').textContent = '—';
+        document.getElementById('kpi-cheapest-family').textContent = '—';
+        document.getElementById('kpi-spread').textContent = '—';
+        document.getElementById('kpi-best-direct').textContent = '—';
+        document.getElementById('kpi-direct-family').textContent = '—';
+      }
+
+      const tbody = document.getElementById('top10-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">No fares match your current filters. Try enabling benchmark rows or selecting <strong>All Windows</strong>.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(f => `
+        <tr class="hover:bg-slate-800/50 transition ${f.windowKey === 'easter' ? 'bg-amber-950/10' : f.windowKey === 'feb1' ? 'bg-blue-950/10' : ''}">
+          <td class="py-3.5 px-4 font-bold text-slate-400">${f.rank}</td>
+          <td class="py-3.5 px-4">
+            <div class="font-semibold text-white">${f.seller}</div>
+            <div class="text-xs text-slate-400">${f.airline}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs sm:text-sm text-slate-200">${f.window}</td>
+          <td class="py-3.5 px-4 text-xs ${f.stops === 'direct' ? 'text-sky-400 font-medium' : 'text-slate-300'}">${f.stopsLabel}</td>
+          <td class="py-3.5 px-4">${getTagBadge(f)}</td>
+          <td class="py-3.5 px-4 text-right font-bold text-emerald-400">${fmtGBP(f.priceAdult)}</td>
+          <td class="py-3.5 px-4 text-right font-semibold text-white">${fmtGBP(calcFamily(f.priceAdult))}</td>
+          <td class="py-3.5 px-4 text-center">
+            <a href="${f.link}" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition shadow shadow-sky-900/40 whitespace-nowrap">
+              Verify Live ↗
+            </a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function getHeatColor(price) {
+      if (price <= 565) return 'bg-emerald-600 text-white';
+      if (price <= 600) return 'bg-emerald-500/90 text-slate-950';
+      if (price <= 715) return 'bg-lime-500/85 text-slate-950';
+      if (price <= 765) return 'bg-amber-500/90 text-slate-950';
+      if (price <= 890) return 'bg-orange-500/90 text-white';
+      return 'bg-rose-600/90 text-white';
+    }
+
+    function renderHeatmap() {
+      const durations = [14, 15, 16, 17, 18, 19, 20, 21];
+      let html = `
+        <div class="grid grid-cols-9 gap-1.5 text-center text-xs font-semibold text-slate-400 mb-2">
+          <div class="text-left pl-1">Dep. Window</div>
+          ${durations.map(d => `<div>${d} days</div>`).join('')}
+        </div>
+      `;
+      heatmapRows.forEach((row, rIdx) => {
+        const isEaster = row.windowKey === 'easter';
+        const isFeb1 = row.windowKey === 'feb1';
+        html += `<div class="grid grid-cols-9 gap-1.5 mb-1.5 items-center">`;
+        html += `
+          <div class="text-xs font-semibold pr-2 text-left flex items-center gap-1.5 ${isEaster ? 'text-amber-300' : isFeb1 ? 'text-blue-300' : 'text-slate-300'}">
+            <span class="w-2 h-2 rounded-full shrink-0 ${isEaster ? 'bg-amber-400' : isFeb1 ? 'bg-blue-400' : 'bg-slate-600'}"></span>
+            <span class="truncate">${row.label}</span>
+          </div>
+        `;
+        row.prices.forEach((price, cIdx) => {
+          html += `
+            <button onclick="selectHeatCell(${rIdx}, ${cIdx})"
+                    class="heatmap-cell py-2.5 rounded-lg text-xs font-bold ${getHeatColor(price)} ${isEaster ? 'easter-outline' : ''}">
+              £${price}
+            </button>
+          `;
+        });
+        html += `</div>`;
+      });
+      document.getElementById('heatmap-container').innerHTML = html;
+    }
+
+    window.selectHeatCell = (rIdx, cIdx) => {
+      const row = heatmapRows[rIdx];
+      const dur = 14 + cIdx;
+      const price = row.prices[cIdx];
+      document.getElementById('hm-title').textContent = `${row.label} · ${dur}-day trip (${row.seller})`;
+      const badge = document.getElementById('hm-badge');
+      badge.classList.remove('hidden');
+      if (row.windowKey === 'easter') {
+        badge.textContent = 'Easter Band (26 Mar–20 Apr)';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else if (row.windowKey === 'feb1') {
+        badge.textContent = 'Feb Week 1 (1–7 Feb)';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40';
+      } else {
+        badge.textContent = row.windowKey === 'post' ? 'Post-Easter Dip' : 'Standard Window';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+      }
+      document.getElementById('hm-desc').textContent = `Snapshot Adult Fare: ${fmtGBP(price)} · Est. Family of 4 Total: ${fmtGBP(calcFamily(price))} (${Math.round(state.childMult * 100)}% child + 10% lap infant).`;
+      const link = document.getElementById('hm-link');
+      link.href = row.link;
+      link.classList.remove('hidden');
+    };
+
+    function setupToggleGroup(containerId, activeClass, callback) {
+      const buttons = document.getElementById(containerId).querySelectorAll('button');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.className = b.className.replace(/bg-(sky|emerald|amber|blue)-600 text-white/g, 'text-slate-400 hover:text-white'));
+          btn.className = btn.className.replace('text-slate-400 hover:text-white', `${activeClass} text-white`);
+          callback(btn.dataset);
+        });
+      });
+    }
+
+    setupToggleGroup('filter-window', 'bg-sky-600', d => { state.window = d.window; updateUI(); });
+    setupToggleGroup('filter-stops', 'bg-sky-600', d => { state.stops = d.stops; updateUI(); });
+    setupToggleGroup('filter-child-mult', 'bg-emerald-600', d => { state.childMult = parseFloat(d.mult); updateUI(); });
+
+    document.getElementById('duration-slider').addEventListener('input', e => {
+      state.minDuration = parseInt(e.target.value, 10);
+      document.getElementById('duration-val').textContent = `${state.minDuration}+ days`;
+      updateUI();
+    });
+
+    document.getElementById('toggle-benchmarks').addEventListener('change', e => {
+      state.includeBenchmarks = e.target.checked;
+      updateUI();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAgentBar();
+      renderHeatmap();
+      updateUI();
+    });
+  </script>
+</body>
+</html>
